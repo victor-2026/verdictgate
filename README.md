@@ -172,7 +172,9 @@ Per-risk-tier gating and the mutation matrix come from the field methodology des
 
 ## Status & roadmap
 
-Beta (0.2.x). MIT.
+Beta (0.x). MIT. This repository carries the **public line, scorer 0.4.0**.
+
+**Public and private lines.** The private line carries scorer 0.5.x. It adds the `masked` / `caught-locator` / `healed` class vocabulary (`catch_basis` and `pass_basis` columns), `schema_version` in the verdict JSON, and the route-capture requirement of the methodology. None of these are implemented here yet, so a verdict produced by this repository can differ from the 0.5.x behaviour described in our published notes. **Route capture** — recording which elements the agent actually used, not only the verdict it returned — is part of the methodology, not a feature of this calculator.
 
 Roadmap: scorer 0.4.0 shipped (vendor profiles, Unexercised class, Stryker + opro importers, v2 GitHub Action posting verdicts to PRs). Next: vendor profiles v2 · opro importer v2 · effectiveness recheck on accumulated honest-run volume. (Versioning: `scorer x.y.z` = this calculator; `framework v0.x` = the co-developed methodology — different lines.)
 
