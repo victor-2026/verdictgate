@@ -1,5 +1,5 @@
 {
-  "scorer_version": "0.6.0",
+  "scorer_version": "0.6.1",
   "schema_version": "0.6",
   "deterministic": true,
   "profile": {
@@ -128,5 +128,6 @@
   "unexercised_policy_applied": false,
   "gate_summary": "FAIL",
   "exit_code": 1,
-  "requirements_checked": false
+  "requirements_checked": false,
+  "strict_scope": false
 }

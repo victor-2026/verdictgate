@@ -20,7 +20,7 @@ Extracted verbatim from verdictgate.py (2026-11-28, behaviour-preserving split).
 verdictgate.py re-exports every name below: the public module API is unchanged.
 """
 
-SCORER_VERSION = "0.6.0"
+SCORER_VERSION = "0.6.1"
 
 SCHEMA_VERSION = "0.6"
 
@@ -705,6 +705,7 @@ def render_md(verdict: dict[str, Any], input_name: str) -> str:
         f"config: B2 band {verdict['b2_band_pct']}% at N>=20, B2 small-N max {verdict['b2_small_n_max']} survivor(s), "
         f"fail-on-unexercised={'on' if verdict['unexercised_policy_applied'] else 'off'}, "
         f"requirements-cross-check={'on' if verdict.get('requirements_checked') else 'off — tiers unverified'}, "
+        f"strict-scope={'on' if verdict.get('strict_scope') else 'off'}, "
         f"profile={verdict.get('profile', {}).get('name') or 'none'}"
     )
     if "n_timestamps_checked" in verdict:
@@ -1931,6 +1932,8 @@ def main() -> int:
                                 help="named threshold bundle (profiles/<name>.json) or path to a custom profile JSON")
     verdict_parser.add_argument("--run-started-at", default=None, metavar="ISO8601",
                                 help="time the run started; enables the n_decided_at <= run time check on held rows (default: off, stamped)")
+    verdict_parser.add_argument("--strict-scope", action="store_true",
+                                help="refuse to run without --requirements, and without --run-started-at when held (N) rows are present (default: off, stamped)")
     verdict_parser.add_argument("--json", action="store_true", help="print verdict JSON to stdout, write no files")
     verdict_parser.add_argument("--md", action="store_true", help="print verdict markdown to stdout, write no files")
 
@@ -2021,6 +2024,16 @@ def main() -> int:
 
         try:
             rows = parse_rows(args.results)
+            has_n = any(row.get("expected") == "N" for row in rows)
+            if args.strict_scope and not args.requirements:
+                raise InputError(
+                    "strict scope needs --requirements: scope truth lives in requirements.csv, not in the CSV"
+                )
+            if args.strict_scope and has_n and not args.run_started_at:
+                raise InputError(
+                    "strict scope needs --run-started-at when held (N) rows are present: "
+                    "an n_decided_at that is never checked against the run is just a field"
+                )
             if args.requirements:
                 cross_check_tiers(rows, parse_requirements(args.requirements))
             n_times_checked = check_n_decision_times(rows, args.run_started_at)
@@ -2032,6 +2045,7 @@ def main() -> int:
                                rules=rules, profile_name=profile_name, profile_sha=profile_sha,
                                jev_decision=jev_decision)
         verdict["requirements_checked"] = bool(args.requirements)
+        verdict["strict_scope"] = bool(args.strict_scope)
         if any(row.get("expected") == "N" for row in rows):
             verdict["n_timestamps_checked"] = n_times_checked
         import_meta = parse_import_meta(args.results)
