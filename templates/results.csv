@@ -17,6 +17,22 @@
 #                 become REQUIRED (who noted it, which run — opaque ref, never a
 #                 live timestamp — and the specific element that fired).
 #                 Bare observed flags are rejected.
+#   catch_basis   optional, only on suite_result=fail: HOW the suite went red.
+#                 assertion = a check evaluated false (the suite tested behaviour)
+#                 locator   = the element could not be resolved, so no assertion ran
+#                 other     = anything else (say what in the ledger)
+#                 A locator catch is still a head, but it is reported apart and
+#                 never counts as evidence of assertion strength.
+#   pass_basis    optional, only on suite_result=pass: HOW the suite stayed green.
+#                 clean  = nothing was repaired; the assertion simply passed
+#                 healed = a self-healing/repair step re-found the element, then the
+#                          assertion passed on the intended element
+#                 masked = the suite went green while the defect was present, because
+#                          a repair step bound the locator to something that satisfied
+#                          the assertion. THIS IS A SURVIVOR, not a pass: it counts in
+#                          the survival rate and fails B0/B1 zero-tolerance.
+#                 Leave empty when the basis was not observed — an empty cell means
+#                 "not declared", never "clean".
 #   decision      optional: open | dismissed | fixed — required for B2 survivors.
 #                 B2 survivors marked `dismissed` fire a mandatory signal.
 #   e_reason / e_assessor / e_basis
@@ -30,4 +46,4 @@
 # never record it post-hoc. Contrast with E (above): assessed, recorded, excluded.
 #
 # Run: python3 verdictgate.py results.csv
-mutation_id,behavior,operator,risk_tier,expected,suite_result,observed,decision,e_reason,e_assessor,e_basis,observed_by,observed_run_ref,observed_element
+mutation_id,behavior,operator,risk_tier,expected,suite_result,catch_basis,pass_basis,observed,decision,e_reason,e_assessor,e_basis,observed_by,observed_run_ref,observed_element

@@ -134,3 +134,16 @@ Can be used as a standalone document / Notion page:
 6. **Draw a conclusion** from the interpretation table and note 1–2 actions:
    - which tests to strengthen (locators, assertions, field checks);
    - which mutations to add in the next round.
+
+---
+
+## Recording how a result was produced (scorer 0.5.0)
+
+Two optional columns answer a question the bare pass/fail cannot: *how* did the suite reach that outcome?
+
+| Column | When | Values | Why it matters |
+|---|---|---|---|
+| `catch_basis` | `suite_result=fail` | `assertion` · `locator` · `other` | a red run caused by an unresolved element is **not** evidence that the test checks the behaviour. It counts as caught, is reported separately, and is excluded from any assertion-strength claim |
+| `pass_basis` | `suite_result=pass` | `clean` · `healed` · `masked` | `masked` means the suite went green **while the defect was present**, because a self-healing step bound the locator to something that satisfied the assertion. That is a survivor, not a pass: it counts in the survival rate and fails B0/B1 |
+
+Leave a cell empty when the basis was not observed. **Empty means "not declared", never "clean"** — the calculator will not guess, and an unrecognised value is an input error (exit 2) rather than a silent downgrade.

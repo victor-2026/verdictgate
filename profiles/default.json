@@ -1,6 +1,6 @@
 {
   "name": "default",
-  "version": 1,
+  "version": 2,
   "score_target": {"B0": 90, "B1": 80, "B2": 90},
   "observed_budget_pct": {"B0": 10, "B1": 20},
   "mass_e_pct": {"B2": 5},

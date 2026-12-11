@@ -1,7 +1,7 @@
 {
   "name": "qeaverest",
-  "version": 1,
-  "provisional": true,
+  "version": 2,
+  "provisional": false,
   "score_target": {"B0": 90, "B1": 80, "B2": 60},
   "observed_budget_pct": {"B0": 0, "B1": 0},
   "mass_e_pct": {"B2": 5},

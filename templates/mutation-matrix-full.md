@@ -219,3 +219,26 @@ Every mutation record should carry: **Mutation ID**, **Date**, **Environment**, 
 FP rate: tests that fail on clean code = 0 / 7 = 0%
 
 **Interpretation:** 20% survival rate = minor blind spots. M1 (locator drift) is the gap — strengthen the login test's locator assertion. M6 excluded as equivalent. M7 not expected to catch (nav test, different scope).
+
+---
+
+## Recording how a result was produced (scorer 0.5.0)
+
+Every row may declare the basis of its outcome. Both columns are optional and additive: a CSV without
+them produces exactly the output it produced before 0.5.0.
+
+| Column | Applies to | Values | Effect on the verdict |
+|---|---|---|---|
+| `catch_basis` | `fail` rows | `assertion` · `locator` · `other` | `locator` = the element could not be resolved, so no assertion ran. Counted as caught (gate unaffected), reported as a separate class, and excluded from any statement about assertion strength |
+| `pass_basis` | `pass` rows | `clean` · `healed` · `masked` | `healed` = a repair re-found the element and the assertion then passed on the intended one; counts as survived. **`masked` = green while the defect was present**; counted as survived, so B0/B1 zero-tolerance fails the tier |
+
+Rules the calculator enforces:
+
+- a basis on a row where it cannot apply (e.g. `catch_basis` on a pass) is an input error;
+- an unrecognised value is an input error with exit 2 — never coerced, because a masked pass coerced to
+  clean is exactly the failure this column exists to prevent;
+- empty stays empty: absence of a basis is reported as "basis not declared", never assumed clean.
+
+Why `masked` gates: a survivor is "the mutant is present and the suite is green". A masked pass is
+that same state with a known cause, so it is a subset of survivor, not a category beside it. Counting
+it anywhere else would let a report say "zero-tolerance held" while the suite was green on broken code.
