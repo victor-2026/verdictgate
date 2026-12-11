@@ -143,9 +143,9 @@ B0/B1 zero-tolerance is **not** configurable: no decision can pass a zero-tolera
 
 The calculator judges what was RECORDED — it cannot verify the recording. Three paths stay human-owned:
 
-- **Scope (N):** marking a mutant out-of-scope removes it from every denominator. Scope truth lives in `requirements.csv` + reviewer sign-off, not in the CSV. Unrestricted N is a known bypass path; a strict cross-check mode is roadmap (v0.2).
+- **Scope (N):** marking a mutant out-of-scope removes it from every denominator. Scope truth lives in `requirements.csv` + reviewer sign-off, not in the CSV. Unrestricted N is a known bypass path; a strict cross-check mode is on the roadmap (no version committed).
 - **Tier assignment:** demoting a mutant to a lower tier (e.g. B0 → B2) moves it from zero-tolerance to the 5% band without touching any denominator. Nothing in the CSV proves a tier label — tier truth is a reviewer check against `requirements.csv` risk levels. Enforce it: `python3 verdictgate.py results.csv --requirements requirements.csv` refuses tier mismatches and unknown behaviors (exit 2); without the flag the verdict stamps `requirements-cross-check: off (tiers unverified)`.
-- **Run fragmentation:** thresholds apply per file. Splitting 25 B2 mutants into two files of 12+13 dodges the N ≥ 20 band via the small-N floor. One scope = one file = one verdict; multi-file scopes need a run id (roadmap, v0.2).
+- **Run fragmentation:** thresholds apply per file. Splitting 25 B2 mutants into two files of 12+13 dodges the N ≥ 20 band via the small-N floor. One scope = one file = one verdict; multi-file scopes need a run id (roadmap; no version committed).
 - **Equivalence (E):** assessed equivalents are recorded with justification (`e_reason`/`e_assessor`/`e_basis`) and visibly excluded — unassessed E is rejected at input. Mass-E fires review signals (any on B0/B1, over 5% on B2).
 - **NOT EXERCISED ≠ PASS for release:** a tier with no Y rows exits 0 with the tier marked NOT EXERCISED. For release decisions treat unexercised B0/B1 as a blocker by policy; `--fail-on-unexercised` enforces it (B0/B1 only, display stays NOT EXERCISED).
 
@@ -171,6 +171,8 @@ Reproducibility contract: same CSV + same scorer version + same CLI flags → by
 Per-risk-tier gating and the mutation matrix come from the field methodology described in [How to Evaluate Any AI-QA Vendor in 5 Scenarios](https://www.linkedin.com/pulse/how-evaluate-any-ai-qa-vendor-5-scenarios-victor-ematin-lqdhe/). `templates/` carries the full and lite methodology for manual runs; `templates/evidence-pack.md` describes what to attach to a PR or release record.
 
 ## Status & roadmap
+
+Version numbers in this README name shipped things only; plans carry no version.
 
 Beta (0.x). MIT. This repository carries the **public line, scorer 0.5.1**.
 
