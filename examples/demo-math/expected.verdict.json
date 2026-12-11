@@ -1,6 +1,6 @@
 {
-  "scorer_version": "0.5.1",
-  "schema_version": "0.5",
+  "scorer_version": "0.6.0",
+  "schema_version": "0.6",
   "deterministic": true,
   "profile": {
     "name": null,

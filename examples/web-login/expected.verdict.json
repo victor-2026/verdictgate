@@ -1,6 +1,6 @@
 {
-  "scorer_version": "0.5.1",
-  "schema_version": "0.5",
+  "scorer_version": "0.6.0",
+  "schema_version": "0.6",
   "deterministic": true,
   "profile": {
     "name": null,
@@ -166,5 +166,6 @@
   "unexercised_policy_applied": false,
   "gate_summary": "PASS",
   "exit_code": 0,
-  "requirements_checked": false
+  "requirements_checked": false,
+  "n_timestamps_checked": false
 }

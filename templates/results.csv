@@ -40,6 +40,11 @@
 #                 assessed it, on what basis (code-review | diff-analysis |
 #                 no-observable-path | dead-code | other). Unassessed E is
 #                 rejected — equivalence must be justified, not asserted.
+#   n_reason / n_assessor / n_decided_at
+#                 REQUIRED when expected=N: one-line reason (≤280 chars), who
+#                 made the out-of-scope call, and when (ISO 8601 with timezone).
+#                 With --run-started-at the timestamp is checked against the run:
+#                 a decision made after a green run is refused (exit 2).
 #
 # No-op rule: a NOOP / NO-OP row means the seeder ADMITS nothing was changed.
 # That is a process violation: refuse pre-seed (it stays out of N), exit 2 —

@@ -7,8 +7,9 @@ import argparse
 import csv
 import io
 import json
-from dataclasses import dataclass
 import sys
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any, TypedDict, cast
 
@@ -19,9 +20,9 @@ Extracted verbatim from verdictgate.py (2026-11-28, behaviour-preserving split).
 verdictgate.py re-exports every name below: the public module API is unchanged.
 """
 
-SCORER_VERSION = "0.5.1"
+SCORER_VERSION = "0.6.0"
 
-SCHEMA_VERSION = "0.5"
+SCHEMA_VERSION = "0.6"
 
 TIER_ORDER = ("B0", "B1", "B2", "B3")
 
@@ -97,10 +98,40 @@ E_REASON_MAX_LEN = 280
 
 KNOWN_COLUMNS = REQUIRED_COLUMNS + ("catch_basis", "pass_basis", "observed", "decision", "e_reason", "e_assessor",
                                      "e_basis", "observed_by", "observed_run_ref",
-                                     "observed_element", "run_ref")
+                                     "observed_element", "run_ref", "n_reason", "n_assessor", "n_decided_at")
 
 class InputError(Exception):
     pass
+
+def parse_iso_utc(value: str, where: str) -> datetime:
+    """Parse an ISO 8601 UTC timestamp (accepts a trailing Z). Input error otherwise."""
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise InputError(f"{where}: not an ISO 8601 timestamp: {value!r} ({exc})") from exc
+    if parsed.tzinfo is None:
+        raise InputError(f"{where}: timestamp must carry a timezone (UTC expected): {value!r}")
+    return parsed
+
+def check_n_decision_times(rows: list[dict[str, str]], run_started_at: str | None) -> bool:
+    """A held call must be decided before the run, not after it went green.
+
+    Returns True when the check ran (a run time was supplied), False when it was
+    skipped - the caller stamps the verdict so a skipped check is visible.
+    """
+    if run_started_at is None:
+        return False
+    run_time = parse_iso_utc(run_started_at, where="--run-started-at")
+    for row in rows:
+        decided = row.get("n_decided_at") or ""
+        if not decided:
+            continue
+        if parse_iso_utc(decided, where=f"{row.get('mutation_id')} n_decided_at") > run_time:
+            raise InputError(
+                f"{row.get('mutation_id')}: n_decided_at {decided} is after the run start {run_started_at} - "
+                "an out-of-scope call made after a green run is the bypass this field exists to block"
+            )
+    return True
 
 PROFILE_KNOWN_KEYS = {"name", "version", "score_target", "observed_budget_pct",
                       "mass_e_pct", "mass_observed_pct", "small_n_threshold",
@@ -356,6 +387,25 @@ def parse_rows(path: str) -> list[dict[str, str]]:
             raise InputError(
                 f"{rowno} ({mid}): e_reason/e_assessor/e_basis are only valid when expected=E"
             )
+        n_reason = (raw.get("n_reason") or "").strip()
+        n_assessor = (raw.get("n_assessor") or "").strip()
+        n_decided_at = (raw.get("n_decided_at") or "").strip()
+        if expected == "N":
+            if not n_reason or not n_assessor or not n_decided_at:
+                raise InputError(
+                    f"{rowno} ({mid}): expected=N requires n_reason, n_assessor, and n_decided_at "
+                    "(an out-of-scope call must be justified, not asserted)"
+                )
+            if len(n_reason) > E_REASON_MAX_LEN:
+                raise InputError(
+                    f"{rowno} ({mid}): n_reason over {E_REASON_MAX_LEN} chars - shorten it, "
+                    "detail belongs in the evidence pack, not the cell"
+                )
+            parse_iso_utc(n_decided_at, where=f"{rowno} ({mid}) n_decided_at")
+        elif n_reason or n_assessor or n_decided_at:
+            raise InputError(
+                f"{rowno} ({mid}): n_reason/n_assessor/n_decided_at are only valid when expected=N"
+            )
         catch_basis = (raw.get("catch_basis") or "").strip().lower()
         pass_basis = (raw.get("pass_basis") or "").strip().lower()
         if catch_basis:
@@ -422,6 +472,9 @@ def parse_rows(path: str) -> list[dict[str, str]]:
                 "e_reason": e_reason,
                 "e_assessor": e_assessor,
                 "e_basis": e_basis,
+                "n_reason": n_reason,
+                "n_assessor": n_assessor,
+                "n_decided_at": n_decided_at,
                 "observed_by": obs_by,
                 "observed_run_ref": obs_ref,
                 "observed_element": obs_el,
@@ -654,6 +707,10 @@ def render_md(verdict: dict[str, Any], input_name: str) -> str:
         f"requirements-cross-check={'on' if verdict.get('requirements_checked') else 'off — tiers unverified'}, "
         f"profile={verdict.get('profile', {}).get('name') or 'none'}"
     )
+    if "n_timestamps_checked" in verdict:
+        config_line += (
+            f", n-timestamps={'on (decided before the run)' if verdict['n_timestamps_checked'] else 'off - run time not supplied'}"
+        )
     import_meta: dict[str, str] = verdict.get("import") or {}
     if import_meta.get("no_coverage"):
         config_line += f", import-no-coverage={import_meta['no_coverage']}"
@@ -1872,6 +1929,8 @@ def main() -> int:
                                 help="cross-check behavior tiers against requirements.csv (tier-laundering guard; default: off, tiers unverified)")
     verdict_parser.add_argument("--profile", default=None, metavar="NAME_OR_PATH",
                                 help="named threshold bundle (profiles/<name>.json) or path to a custom profile JSON")
+    verdict_parser.add_argument("--run-started-at", default=None, metavar="ISO8601",
+                                help="time the run started; enables the n_decided_at <= run time check on held rows (default: off, stamped)")
     verdict_parser.add_argument("--json", action="store_true", help="print verdict JSON to stdout, write no files")
     verdict_parser.add_argument("--md", action="store_true", help="print verdict markdown to stdout, write no files")
 
@@ -1964,6 +2023,7 @@ def main() -> int:
             rows = parse_rows(args.results)
             if args.requirements:
                 cross_check_tiers(rows, parse_requirements(args.requirements))
+            n_times_checked = check_n_decision_times(rows, args.run_started_at)
         except InputError as exc:
             print(f"verdictgate: input error: {exc}", file=sys.stderr)
             return 2
@@ -1972,6 +2032,8 @@ def main() -> int:
                                rules=rules, profile_name=profile_name, profile_sha=profile_sha,
                                jev_decision=jev_decision)
         verdict["requirements_checked"] = bool(args.requirements)
+        if any(row.get("expected") == "N" for row in rows):
+            verdict["n_timestamps_checked"] = n_times_checked
         import_meta = parse_import_meta(args.results)
         if import_meta:
             verdict["import"] = import_meta
