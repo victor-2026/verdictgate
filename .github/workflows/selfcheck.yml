@@ -114,7 +114,12 @@ jobs:
           b=json.load(open('/tmp/vg/gold-math/results.verdict.json'))
           a.pop('profile'); b.pop('profile')
           assert a==b, "default profile must match no-profile run"
-          assert a['scorer_version']=='0.4.0'
+          # Compare against the module, not a literal: a bump must not require
+          # editing CI, and a stale literal turns a version bump into a red build
+          # for the wrong reason.
+          import verdictgate
+          declared = verdictgate.SCORER_VERSION
+          assert a['scorer_version'] == declared, f"verdict says {a['scorer_version']}, module declares {declared}"
           PY
 
       - name: Profile - qeaverest stamp present
